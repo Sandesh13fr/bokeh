@@ -9,6 +9,7 @@ import {HoverTool} from "@bokehjs/models/tools/inspectors/hover_tool"
 import {SelectTool} from "@bokehjs/models/tools/gestures/select_tool"
 import {PanTool} from "@bokehjs/models/tools/gestures/pan_tool"
 import {TapTool} from "@bokehjs/models/tools/gestures/tap_tool"
+import {BoxEditTool} from "@bokehjs/models/tools/edit/box_edit_tool"
 import {build_view} from "@bokehjs/core/build_views"
 import {gridplot} from "@bokehjs/api/gridplot"
 import {ExamineTool, UndoTool, CustomAction, Legend, LegendItem, CustomJS, Range1d, XYPlot} from "@bokehjs/models"
@@ -156,6 +157,52 @@ describe("Toolbar", () => {
       expect(hover_1.active).to.be.false
       expect(hover_2.active).to.be.false
       expect(hover_3.active).to.be.false
+    })
+  })
+})
+
+describe("Toolbar programmatic activation", () => {
+  describe("programmatic active_drag switching with multi-gesture tools (issue #12758)", () => {
+    it("should deactivate previous BoxEditTool when switching active_drag to another BoxEditTool (issue #12758)", () => {
+      const pan = PanTool.create()
+      const draw_0 = BoxEditTool.create()
+      const draw_1 = BoxEditTool.create()
+      const toolbar = Toolbar.create({tools: [pan, draw_0, draw_1], active_drag: draw_0})
+
+      expect(draw_0.active).to.be.true
+      expect(draw_1.active).to.be.false
+      expect(pan.active).to.be.false
+
+      toolbar.active_drag = draw_1
+      expect(draw_0.active).to.be.false
+      expect(draw_1.active).to.be.true
+      expect(pan.active).to.be.false
+
+      toolbar.active_drag = draw_0
+      expect(draw_0.active).to.be.true
+      expect(draw_1.active).to.be.false
+      expect(pan.active).to.be.false
+    })
+
+    it("should deactivate BoxEditTool when switching active_drag to PanTool or null (issue #12758)", () => {
+      const pan = PanTool.create()
+      const draw_0 = BoxEditTool.create()
+      const toolbar = Toolbar.create({tools: [pan, draw_0], active_drag: draw_0})
+
+      expect(draw_0.active).to.be.true
+      expect(pan.active).to.be.false
+
+      toolbar.active_drag = pan
+      expect(draw_0.active).to.be.false
+      expect(pan.active).to.be.true
+
+      toolbar.active_drag = draw_0
+      expect(draw_0.active).to.be.true
+      expect(pan.active).to.be.false
+
+      toolbar.active_drag = null
+      expect(draw_0.active).to.be.false
+      expect(pan.active).to.be.false
     })
   })
 })

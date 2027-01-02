@@ -725,7 +725,11 @@ export class Toolbar extends UIElement {
       const gesture = this.gestures[et]
       gesture.tools = sort_by(new_gestures[et].tools, (tool) => tool.default_order)
 
-      if (gesture.active != null && every(gesture.tools, (tool) => tool.id != gesture.active?.id)) {
+      if (
+        gesture.active != null &&
+        every(gesture.tools, (tool) => tool.id != gesture.active?.id) &&
+        every(new_gestures.multi.tools, (tool) => tool.id != gesture.active?.id)
+      ) {
         gesture.active = null
       }
     }
@@ -815,7 +819,7 @@ export class Toolbar extends UIElement {
       // active attr takes precedence over any active initialization
       if (active_attr != null && this[active_attr] != null && this[active_attr] != "auto") {
         gesture.tools.forEach((tool) => {
-          if (tool.tool_name != this[active_attr]) {
+          if (tool != this[active_attr] && tool.tool_name != this[active_attr]) {
             tool.active = false
           }
         })
@@ -829,7 +833,7 @@ export class Toolbar extends UIElement {
 
         if (gesture.active == null) {
           _activate_gesture(tool)
-        } else if (gesture.active.id != tool.id && gesture.active.tool_name != tool.tool_name) {
+        } else if (gesture.active.id != tool.id) {
           tool.active = false
         }
       }
@@ -855,6 +859,10 @@ export class Toolbar extends UIElement {
             this[active_attr] = null
           }
         } else {
+          const {active} = this.gestures[et]
+          if (active != null) {
+            active.active = false
+          }
           this.gestures[et].active = null
           for (const tool of this.gestures[et].tools) {
             tool.active = false
@@ -880,7 +888,7 @@ export class Toolbar extends UIElement {
         }
         this.gestures[et].active = tool
         logger.debug(`Toolbar: activating tool: ${tool} for event type '${et}'`)
-      } else {
+      } else if (this.gestures[et].active == tool) {
         this.gestures[et].active = null
       }
     }
